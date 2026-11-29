@@ -1712,10 +1712,10 @@
           </div>
         </div>
         <div class="form-group">
-          <label class="form-label"><span>此頁字級大小</span><span id="mSizeVal">44pt</span></label>
+          <label class="form-label"><span>此頁字級大小</span><span id="mSizeVal">60pt</span></label>
           <div class="range-stepper">
             <button type="button" class="step-btn" data-target="mSize" data-delta="-1" aria-label="減少此頁字級大小">−</button>
-            <input type="range" id="mSize" min="20" max="115" step="1" value="44" />
+            <input type="range" id="mSize" min="20" max="115" step="1" value="60" />
             <button type="button" class="step-btn" data-target="mSize" data-delta="1" aria-label="增加此頁字級大小">+</button>
           </div>
         </div>
@@ -1885,8 +1885,47 @@
     ];
 
     /* =========================================================================
-     * 2. APPLICATION STATE & HELPERS
+     * 2. APPLICATION STATE & HELPERS (STRICT STATE ISOLATION)
      * ========================================================================= */
+    const DEFAULT_LYRIC_LAYOUT = Object.freeze({
+      xPct: 50,
+      yPct: 5,
+      fontSize: 60,
+      lineHeight: 1.00,
+      letterSpacing: 0
+    });
+
+    const DEFAULT_TITLE_LAYOUT = Object.freeze({
+      xPct: 50,
+      yPct: 50,
+      fontSize: 80,
+      lineHeight: 1.20,
+      letterSpacing: 0
+    });
+
+    // Helper: Clear ONLY per-slide text overrides when lyrics text/segmentation changes,
+    // strictly preserving all 5 layout positioning numbers (xPct, yPct, fontSize, lineHeight, letterSpacing)
+    function clearTextOverridesKeepLayout() {
+      if (!state.overrides) {
+        state.overrides = {};
+        return;
+      }
+      Object.keys(state.overrides).forEach((k) => {
+        const ov = state.overrides[k];
+        if (!ov) return;
+        delete ov.text;
+        if (
+          ov.xPct === undefined &&
+          ov.yPct === undefined &&
+          ov.fontSize === undefined &&
+          ov.lineHeight === undefined &&
+          ov.letterSpacing === undefined
+        ) {
+          delete state.overrides[k];
+        }
+      });
+    }
+
     const state = {
       lyricsBg: {
         mode: "solid",
@@ -1917,15 +1956,19 @@
       enableTitleSlide: true,
       songTitle: "奇異恩典",
       songSubtitle: "",
-      titleFontSize: 80,
+      titleFontSize: DEFAULT_TITLE_LAYOUT.fontSize,
+      titleXPct: DEFAULT_TITLE_LAYOUT.xPct,
+      titleYPct: DEFAULT_TITLE_LAYOUT.yPct,
+      titleLineHeight: DEFAULT_TITLE_LAYOUT.lineHeight,
+      titleLetterSpacing: DEFAULT_TITLE_LAYOUT.letterSpacing,
       subtitleFontSize: 30,
       splitMode: "2",
       fontFamily: "Microsoft JhengHei",
-      lyricsFontSize: 60,
-      lyricsTopPct: 5,
-      lyricsXPct: 50,
-      lyricsLineHeight: 1.0,
-      lyricsLetterSpacing: 0,
+      lyricsFontSize: DEFAULT_LYRIC_LAYOUT.fontSize,
+      lyricsTopPct: DEFAULT_LYRIC_LAYOUT.yPct,
+      lyricsXPct: DEFAULT_LYRIC_LAYOUT.xPct,
+      lyricsLineHeight: DEFAULT_LYRIC_LAYOUT.lineHeight,
+      lyricsLetterSpacing: DEFAULT_LYRIC_LAYOUT.letterSpacing,
       bold: true,
       italic: false,
       textColor: "#ffffff",
@@ -2368,7 +2411,7 @@
       }
 
       $("lyricsInput").value = serializeStanzas(expanded);
-      state.overrides = {};
+      clearTextOverridesKeepLayout();
       analyzeAndDetectChorus(false);
       renderPreview();
       showToast("已自動依「主歌 → 副歌」曲式穿插並標記副歌段落！");
@@ -2395,7 +2438,7 @@
         ? serializeStanzas(deduped)
         : deduped.map(s => s.lines.join("\n")).join("\n\n");
 
-      state.overrides = {};
+      clearTextOverridesKeepLayout();
       analyzeAndDetectChorus(false);
       renderPreview();
       showToast("已合併連續重複的歌詞段落！");
@@ -2537,12 +2580,12 @@
         lyricIdx: -1,
         section: "title",
         text: ov.text !== undefined ? ov.text : defaultTitleText,
-        xPct: ov.xPct ?? 50,
-        yPct: ov.yPct ?? 50,
-        fontSize: ov.fontSize ?? state.titleFontSize,
+        xPct: ov.xPct ?? state.titleXPct ?? DEFAULT_TITLE_LAYOUT.xPct,
+        yPct: ov.yPct ?? state.titleYPct ?? DEFAULT_TITLE_LAYOUT.yPct,
+        fontSize: ov.fontSize ?? state.titleFontSize ?? DEFAULT_TITLE_LAYOUT.fontSize,
         subtitleSize: state.subtitleFontSize,
-        lineHeight: ov.lineHeight ?? 1.25,
-        letterSpacing: ov.letterSpacing ?? 2
+        lineHeight: ov.lineHeight ?? state.titleLineHeight ?? DEFAULT_TITLE_LAYOUT.lineHeight,
+        letterSpacing: ov.letterSpacing ?? state.titleLetterSpacing ?? DEFAULT_TITLE_LAYOUT.letterSpacing
       };
     }
 
@@ -2593,11 +2636,11 @@
           lyricIdx,
           section: chunkObj.section,
           text: ov.text !== undefined ? ov.text : chunkObj.text,
-          xPct: ov.xPct ?? state.lyricsXPct ?? 50,
-          yPct: ov.yPct ?? state.lyricsTopPct,
-          fontSize: ov.fontSize ?? state.lyricsFontSize,
-          lineHeight: ov.lineHeight ?? state.lyricsLineHeight ?? 1.0,
-          letterSpacing: ov.letterSpacing ?? state.lyricsLetterSpacing ?? 0
+          xPct: ov.xPct ?? state.lyricsXPct ?? DEFAULT_LYRIC_LAYOUT.xPct,
+          yPct: ov.yPct ?? state.lyricsTopPct ?? DEFAULT_LYRIC_LAYOUT.yPct,
+          fontSize: ov.fontSize ?? state.lyricsFontSize ?? DEFAULT_LYRIC_LAYOUT.fontSize,
+          lineHeight: ov.lineHeight ?? state.lyricsLineHeight ?? DEFAULT_LYRIC_LAYOUT.lineHeight,
+          letterSpacing: ov.letterSpacing ?? state.lyricsLetterSpacing ?? DEFAULT_LYRIC_LAYOUT.letterSpacing
         });
       });
 
@@ -2644,8 +2687,23 @@
 
     function renderSlideBoxContent(boxEl, slide, scaleFactor) {
       boxEl.innerHTML = "";
-      const safeX = slide.xPct ?? 50;
-      const safeY = slide.isTitle ? (slide.yPct ?? 50) : (slide.yPct ?? state.lyricsTopPct);
+      const safeX = slide.xPct ?? (slide.isTitle ? DEFAULT_TITLE_LAYOUT.xPct : (state.lyricsXPct ?? DEFAULT_LYRIC_LAYOUT.xPct));
+      const safeY = slide.isTitle
+        ? (slide.yPct ?? DEFAULT_TITLE_LAYOUT.yPct)
+        : (slide.yPct ?? state.lyricsTopPct ?? DEFAULT_LYRIC_LAYOUT.yPct);
+      const safeFontSize = slide.isTitle
+        ? (slide.fontSize ?? state.titleFontSize ?? DEFAULT_TITLE_LAYOUT.fontSize)
+        : (slide.fontSize ?? state.lyricsFontSize ?? DEFAULT_LYRIC_LAYOUT.fontSize);
+      const safeLineHeight = slide.isTitle
+        ? (slide.lineHeight ?? DEFAULT_TITLE_LAYOUT.lineHeight)
+        : (slide.lineHeight ?? state.lyricsLineHeight ?? DEFAULT_LYRIC_LAYOUT.lineHeight);
+      const safeLetterSpacing = slide.isTitle
+        ? (slide.letterSpacing ?? DEFAULT_TITLE_LAYOUT.letterSpacing)
+        : (slide.letterSpacing ?? state.lyricsLetterSpacing ?? DEFAULT_LYRIC_LAYOUT.letterSpacing);
+
+      const fontPx = safeFontSize * PT_TO_PX * scaleFactor;
+      const lineHeightPx = fontPx * safeLineHeight;
+
       boxEl.style.left = safeX + "%";
       boxEl.style.top = safeY + "%";
       boxEl.style.bottom = "auto";
@@ -2654,8 +2712,11 @@
       boxEl.style.fontWeight = state.bold ? "700" : "400";
       boxEl.style.fontStyle = state.italic ? "italic" : "normal";
       boxEl.style.color = state.textColor;
-      boxEl.style.lineHeight = slide.lineHeight;
-      boxEl.style.letterSpacing = (slide.letterSpacing * PT_TO_PX * scaleFactor).toFixed(2) + "px";
+      boxEl.style.fontSize = fontPx.toFixed(2) + "px";
+      // Explicit pixel line-height = (configured fontSize * configured lineHeight) in px
+      // Eliminates baseline/bounding-box vertical shift between Microsoft JhengHei and DFKai-SB
+      boxEl.style.lineHeight = lineHeightPx.toFixed(2) + "px";
+      boxEl.style.letterSpacing = (safeLetterSpacing * PT_TO_PX * scaleFactor).toFixed(2) + "px";
 
       if (state.enableStroke) {
         const w = Math.max(0.8, 2.2 * scaleFactor).toFixed(1);
@@ -2689,25 +2750,73 @@
       const lines = slide.text.split("\n");
       if (slide.isTitle) {
         const titleDiv = document.createElement("div");
-        titleDiv.style.fontSize = (slide.fontSize * PT_TO_PX * scaleFactor).toFixed(2) + "px";
+        titleDiv.style.fontSize = fontPx.toFixed(2) + "px";
+        titleDiv.style.lineHeight = lineHeightPx.toFixed(2) + "px";
         titleDiv.textContent = lines[0] || "";
         boxEl.appendChild(titleDiv);
 
         if (lines.length > 1 && lines.slice(1).join("").trim() !== "") {
+          const subFontPx = state.subtitleFontSize * PT_TO_PX * scaleFactor;
           const subDiv = document.createElement("div");
-          subDiv.style.fontSize = (state.subtitleFontSize * PT_TO_PX * scaleFactor).toFixed(2) + "px";
+          subDiv.style.fontSize = subFontPx.toFixed(2) + "px";
+          subDiv.style.lineHeight = (subFontPx * safeLineHeight).toFixed(2) + "px";
           subDiv.style.marginTop = (12 * PT_TO_PX * scaleFactor).toFixed(1) + "px";
           subDiv.style.opacity = "0.92";
           subDiv.textContent = lines.slice(1).join("\n");
           boxEl.appendChild(subDiv);
         }
       } else {
-        // Strictly lock lyric font size to PowerPoint pt-to-px ratio (pt * 1.3333 * stageScale) for 100% WYSIWYG wrapping
-        boxEl.style.fontSize = (slide.fontSize * PT_TO_PX * scaleFactor).toFixed(2) + "px";
-        lines.forEach((l, i) => {
-          if (i > 0) boxEl.appendChild(document.createElement("br"));
-          boxEl.appendChild(document.createTextNode(l));
+        // Render each line inside a fixed-height block with explicit pixel line-height
+        // so switching between Microsoft JhengHei and DFKai-SB never shifts vertical baseline
+        lines.forEach((l) => {
+          const lineDiv = document.createElement("div");
+          lineDiv.style.fontSize = fontPx.toFixed(2) + "px";
+          lineDiv.style.lineHeight = lineHeightPx.toFixed(2) + "px";
+          lineDiv.style.minHeight = lineHeightPx.toFixed(2) + "px";
+          lineDiv.style.margin = "0";
+          lineDiv.style.padding = "0";
+          lineDiv.textContent = l;
+          boxEl.appendChild(lineDiv);
         });
+      }
+    }
+
+    // Strictly update ONLY font-family on existing preview cards and modal drag box
+    // Never recalculate or overwrite top (Y), left (X), font-size, or line-height
+    function updateFontFamilyOnly() {
+      const fontCss = getPreviewFontCss();
+      const grid = $("previewGrid");
+      if (grid && state.slides.length && grid.children.length === state.slides.length) {
+        grid.querySelectorAll(".slide-text-box").forEach((textBox) => {
+          textBox.style.fontFamily = fontCss;
+        });
+      } else {
+        renderPreview();
+      }
+      const dragBox = $("modalDragBox");
+      if (dragBox && $("editModal")?.classList.contains("open")) {
+        dragBox.style.fontFamily = fontCss;
+      }
+    }
+
+    // Strictly update ONLY bold / italic font styles on existing preview cards and modal drag box
+    // Never recalculate or overwrite top (Y), left (X), font-size, or line-height
+    function updateTextStyleOnly() {
+      const weight = state.bold ? "700" : "400";
+      const style = state.italic ? "italic" : "normal";
+      const grid = $("previewGrid");
+      if (grid && state.slides.length && grid.children.length === state.slides.length) {
+        grid.querySelectorAll(".slide-text-box").forEach((textBox) => {
+          textBox.style.fontWeight = weight;
+          textBox.style.fontStyle = style;
+        });
+      } else {
+        renderPreview();
+      }
+      const dragBox = $("modalDragBox");
+      if (dragBox && $("editModal")?.classList.contains("open")) {
+        dragBox.style.fontWeight = weight;
+        dragBox.style.fontStyle = style;
       }
     }
 
@@ -2899,11 +3008,14 @@
       const subtitleFontSize = cfg.subtitleFontSize ?? state.subtitleFontSize;
 
       if (slide.isTitle) {
+        const titleFontSize = slide.fontSize ?? DEFAULT_TITLE_LAYOUT.fontSize;
+        const titleLineHeight = slide.lineHeight ?? DEFAULT_TITLE_LAYOUT.lineHeight;
+        const titleLetterSpacing = slide.letterSpacing ?? DEFAULT_TITLE_LAYOUT.letterSpacing;
         const titleLine = lines[0] || "";
-        const tw = estimateLineWidthPt(titleLine, (slide.fontSize || 80) * PT_TO_PX, (slide.letterSpacing || 0) * PT_TO_PX);
+        const tw = estimateLineWidthPt(titleLine, titleFontSize * PT_TO_PX, titleLetterSpacing * PT_TO_PX);
         maxLineW = Math.max(maxLineW, tw);
         const wrappedTitleLines = Math.max(1, Math.ceil(tw / maxUsableW));
-        totalVisualH += wrappedTitleLines * ((slide.fontSize || 80) * PT_TO_PX) * (slide.lineHeight || 1.25);
+        totalVisualH += wrappedTitleLines * (titleFontSize * PT_TO_PX) * titleLineHeight;
 
         const subLines = lines.slice(1).filter(l => l.trim() !== "");
         if (subLines.length > 0) {
@@ -2916,11 +3028,14 @@
           }
         }
       } else {
+        const lyricFontSize = slide.fontSize ?? DEFAULT_LYRIC_LAYOUT.fontSize;
+        const lyricLineHeight = slide.lineHeight ?? DEFAULT_LYRIC_LAYOUT.lineHeight;
+        const lyricLetterSpacing = slide.letterSpacing ?? DEFAULT_LYRIC_LAYOUT.letterSpacing;
         for (const l of lines) {
-          const lw = estimateLineWidthPt(l, (slide.fontSize || 60) * PT_TO_PX, (slide.letterSpacing || 0) * PT_TO_PX);
+          const lw = estimateLineWidthPt(l, lyricFontSize * PT_TO_PX, lyricLetterSpacing * PT_TO_PX);
           maxLineW = Math.max(maxLineW, lw);
           const wrapped = Math.max(1, Math.ceil(lw / maxUsableW));
-          totalVisualH += wrapped * ((slide.fontSize || 60) * PT_TO_PX) * (slide.lineHeight || 1.0);
+          totalVisualH += wrapped * (lyricFontSize * PT_TO_PX) * lyricLineHeight;
         }
       }
 
@@ -2933,19 +3048,23 @@
         wPt = SLIDE_W_PT * 0.95;
       }
 
-      const hPt = Math.min(SLIDE_H_PT * 0.90, Math.max(((slide.fontSize || 44) * PT_TO_PX) * 1.5, totalVisualH + 28));
+      const baseFontPt = slide.fontSize ?? (slide.isTitle ? DEFAULT_TITLE_LAYOUT.fontSize : DEFAULT_LYRIC_LAYOUT.fontSize);
+      const hPt = Math.min(SLIDE_H_PT * 0.90, Math.max((baseFontPt * PT_TO_PX) * 1.5, totalVisualH + 28));
 
+      const effectiveXPct = slide.xPct ?? (slide.isTitle ? DEFAULT_TITLE_LAYOUT.xPct : DEFAULT_LYRIC_LAYOUT.xPct);
       let xPt = backdropMode === "full"
         ? 0
-        : ((slide.xPct ?? 50) / 100) * SLIDE_W_PT - wPt / 2;
+        : (effectiveXPct / 100) * SLIDE_W_PT - wPt / 2;
       xPt = Math.max(0, Math.min(SLIDE_W_PT - wPt, xPt));
 
       let yPt;
       if (slide.isTitle) {
-        yPt = ((slide.yPct ?? 50) / 100) * SLIDE_H_PT - hPt / 2;
+        const effectiveTitleYPct = slide.yPct ?? DEFAULT_TITLE_LAYOUT.yPct;
+        yPt = (effectiveTitleYPct / 100) * SLIDE_H_PT - hPt / 2;
         yPt = Math.max(0, Math.min(SLIDE_H_PT - hPt, yPt));
       } else {
-        yPt = ((slide.yPct ?? 5) / 100) * SLIDE_H_PT;
+        const effectiveLyricYPct = slide.yPct ?? DEFAULT_LYRIC_LAYOUT.yPct;
+        yPt = (effectiveLyricYPct / 100) * SLIDE_H_PT;
         yPt = Math.max(0, Math.min(SLIDE_H_PT - hPt, yPt));
       }
 
@@ -3095,9 +3214,10 @@
         const baseOutline = cfg.enableStroke ? { size: 1.5, color: strokeHex } : undefined;
 
         if (slide.isTitle) {
-          const mainPt = Number(slide.fontSize) || 80;
+          const mainPt = Number(slide.fontSize ?? DEFAULT_TITLE_LAYOUT.fontSize);
           const subPt = Number(cfg.subtitleFontSize) || 24;
-          const titleLh = Number(slide.lineHeight) || 1.25;
+          const titleLh = Number(slide.lineHeight ?? DEFAULT_TITLE_LAYOUT.lineHeight);
+          const titleLs = Number(slide.letterSpacing ?? DEFAULT_TITLE_LAYOUT.letterSpacing);
           runs.push({
             text: lines[0] || "",
             options: {
@@ -3106,7 +3226,7 @@
               color: textHex,
               bold: Boolean(cfg.bold),
               italic: Boolean(cfg.italic),
-              charSpacing: Number(slide.letterSpacing) || 0,
+              charSpacing: titleLs,
               lineSpacingMultiple: titleLh,
               outline: baseOutline,
               breakLine: lines.length > 1
@@ -3122,7 +3242,7 @@
                 color: textHex,
                 bold: Boolean(cfg.bold),
                 italic: Boolean(cfg.italic),
-                charSpacing: Number(slide.letterSpacing) || 0,
+                charSpacing: titleLs,
                 lineSpacingMultiple: titleLh,
                 outline: baseOutline,
                 paraSpaceBefore: idx === 0 ? 12 : 4,
@@ -3131,7 +3251,9 @@
             });
           });
         } else {
-          const lyricPt = Number(slide.fontSize) || 60;
+          const lyricPt = Number(slide.fontSize ?? DEFAULT_LYRIC_LAYOUT.fontSize);
+          const lyricLh = Number(slide.lineHeight ?? DEFAULT_LYRIC_LAYOUT.lineHeight);
+          const lyricLs = Number(slide.letterSpacing ?? DEFAULT_LYRIC_LAYOUT.letterSpacing);
           lines.forEach((line, idx) => {
             runs.push({
               text: line,
@@ -3141,8 +3263,8 @@
                 color: textHex,
                 bold: Boolean(cfg.bold),
                 italic: Boolean(cfg.italic),
-                charSpacing: Number(slide.letterSpacing) || 0,
-                lineSpacingMultiple: Number(slide.lineHeight) || 1.0,
+                charSpacing: lyricLs,
+                lineSpacingMultiple: lyricLh,
                 outline: baseOutline,
                 breakLine: idx < lines.length - 1
               }
@@ -3669,7 +3791,7 @@
     function applyLyricsMatch(item, statusEl) {
       const raw = item.plainLyrics || item.syncedLyrics;
       $("lyricsInput").value = cleanAndSplitLyrics(raw);
-      state.overrides = {};
+      clearTextOverridesKeepLayout();
       statusEl.className = "status-note status-info show";
       const artist = item.artistName ? `（${item.artistName}）` : "";
       const title = $("songTitleInput").value.trim();
@@ -3701,7 +3823,7 @@
       const key = title.toLowerCase();
       if (BUILTIN_HYMNS[title] || BUILTIN_HYMNS[key]) {
         $("lyricsInput").value = cleanAndSplitLyrics(BUILTIN_HYMNS[title] || BUILTIN_HYMNS[key]);
-        state.overrides = {};
+        clearTextOverridesKeepLayout();
         setSearchStatusMsg("success", `✅ 已成功找到「${title}」的歌詞，並自動填入下方歌詞框！`);
         status.className = "status-note status-info show";
         status.innerHTML = `<span>已從內建經典詩歌庫載入「${title}」並完成斷句與副歌標記！</span>${buildExternalSearchButtonsHtml(title)}`;
@@ -3735,7 +3857,7 @@
           } else {
             if (isDefaultDemoLyrics($("lyricsInput").value)) {
               $("lyricsInput").value = "";
-              state.overrides = {};
+              clearTextOverridesKeepLayout();
               renderPreview();
             }
             setSearchStatusMsg("warn", buildSearchNotFoundHtml(title), true);
@@ -3770,7 +3892,7 @@
 
       if (isDefaultDemoLyrics($("lyricsInput").value)) {
         $("lyricsInput").value = "";
-        state.overrides = {};
+        clearTextOverridesKeepLayout();
         renderPreview();
       }
       setSearchStatusMsg("warn", buildSearchNotFoundHtml(title), true);
@@ -3973,7 +4095,7 @@
         const lyricsEl = $("lyricsInput");
         if (lyricsEl && isDefaultDemoLyrics(lyricsEl.value)) {
           lyricsEl.value = "";
-          state.overrides = {};
+          clearTextOverridesKeepLayout();
           renderPreview();
         } else {
           updateTitleSlideOnly();
@@ -4013,7 +4135,7 @@
           return;
         }
         $("lyricsInput").value = cleanAndSplitLyrics(clip);
-        state.overrides = {};
+        clearTextOverridesKeepLayout();
         renderPreview();
         showToast("已貼上歌詞並完成智慧斷句與副歌偵測！");
       } catch {
@@ -4022,14 +4144,14 @@
     });
     $("btnCleanLyrics").addEventListener("click", () => {
       $("lyricsInput").value = cleanAndSplitLyrics($("lyricsInput").value);
-      state.overrides = {};
+      clearTextOverridesKeepLayout();
       renderPreview();
       showToast("已完成去標點與長句智慧斷句！");
     });
     $("btnDetectChorus").addEventListener("click", () => {
       $("lyricsInput").value = cleanAndSplitLyrics($("lyricsInput").value);
       analyzeAndDetectChorus(true);
-      state.overrides = {};
+      clearTextOverridesKeepLayout();
       renderPreview();
       showToast("已自動識別主歌與副歌並加上段落標記！");
     });
@@ -4037,7 +4159,7 @@
     $("btnDedupeLyrics").addEventListener("click", dedupeRepeatedStanzas);
     $("btnClearLyrics").addEventListener("click", () => {
       $("lyricsInput").value = "";
-      state.overrides = {};
+      clearTextOverridesKeepLayout();
       renderPreview();
     });
     $("lyricsInput").addEventListener("paste", (e) => {
@@ -4053,12 +4175,12 @@
         clipText +
         (after && !after.startsWith("\n") ? "\n" + after : after);
       ta.value = cleanAndSplitLyrics(combined);
-      state.overrides = {};
+      clearTextOverridesKeepLayout();
       renderPreview();
       showToast("已自動移除多餘空行、清除標點並完成斷句！");
     });
     $("lyricsInput").addEventListener("input", () => {
-      state.overrides = {};
+      clearTextOverridesKeepLayout();
       renderPreview();
     });
 
@@ -4068,32 +4190,33 @@
         document.querySelectorAll("#splitModeGroup .pill-btn").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
         state.splitMode = btn.dataset.split;
-        state.overrides = {};
+        clearTextOverridesKeepLayout();
         renderPreview();
       });
     });
-    $("fontFamilySelect").addEventListener("change", (e) => { state.fontFamily = e.target.value; renderPreview(); });
+    $("fontFamilySelect").addEventListener("change", (e) => {
+      state.fontFamily = e.target.value;
+      updateFontFamilyOnly();
+    });
     $("lyricsFontSize").addEventListener("input", (e) => {
       state.lyricsFontSize = parseInt(e.target.value, 10);
       $("lyricsFontSizeVal").textContent = e.target.value + "pt";
-      Object.values(state.overrides).forEach(ov => { if (ov) delete ov.fontSize; });
       renderPreview();
     });
     $("lyricsTopPct").addEventListener("input", (e) => {
       state.lyricsTopPct = parseInt(e.target.value, 10);
       $("lyricsTopVal").textContent = e.target.value + "%";
-      Object.values(state.overrides).forEach(ov => { if (ov) delete ov.yPct; });
       renderPreview();
     });
     $("btnBold").addEventListener("click", () => {
       state.bold = !state.bold;
       $("btnBold").classList.toggle("active", state.bold);
-      renderPreview();
+      updateTextStyleOnly();
     });
     $("btnItalic").addEventListener("click", () => {
       state.italic = !state.italic;
       $("btnItalic").classList.toggle("active", state.italic);
-      renderPreview();
+      updateTextStyleOnly();
     });
     $("textColorInput").addEventListener("input", (e) => { state.textColor = e.target.value; updateBackgroundAndColorOnly(); });
     $("enableStroke").addEventListener("change", (e) => { state.enableStroke = e.target.checked; updateBackgroundAndColorOnly(); });
@@ -4138,17 +4261,30 @@
         const slide = state.slides[state.editingIdx];
         if (slide && slide.isTitle) {
           state.titleOverride = {};
+          state.titleFontSize = DEFAULT_TITLE_LAYOUT.fontSize;
+          state.titleXPct = DEFAULT_TITLE_LAYOUT.xPct;
+          state.titleYPct = DEFAULT_TITLE_LAYOUT.yPct;
+          state.titleLineHeight = DEFAULT_TITLE_LAYOUT.lineHeight;
+          state.titleLetterSpacing = DEFAULT_TITLE_LAYOUT.letterSpacing;
+          if ($("titleFontSize")) $("titleFontSize").value = String(DEFAULT_TITLE_LAYOUT.fontSize);
+          if ($("titleFontSizeVal")) $("titleFontSizeVal").textContent = DEFAULT_TITLE_LAYOUT.fontSize + "pt";
           $("editModal").classList.remove("open");
           updateTitleSlideOnly();
         } else if (slide) {
           delete state.overrides[slide.lyricIdx];
-          if (state.lyricsTopPct !== 5 || state.lyricsLineHeight !== 1.0 || state.lyricsXPct !== 50 || state.lyricsLetterSpacing !== 0) {
+          if (
+            state.lyricsTopPct !== DEFAULT_LYRIC_LAYOUT.yPct ||
+            state.lyricsLineHeight !== DEFAULT_LYRIC_LAYOUT.lineHeight ||
+            state.lyricsXPct !== DEFAULT_LYRIC_LAYOUT.xPct ||
+            state.lyricsFontSize !== DEFAULT_LYRIC_LAYOUT.fontSize ||
+            state.lyricsLetterSpacing !== DEFAULT_LYRIC_LAYOUT.letterSpacing
+          ) {
             state.overrides[slide.lyricIdx] = {
-              xPct: 50,
-              yPct: 5,
-              fontSize: state.lyricsFontSize,
-              lineHeight: 1.0,
-              letterSpacing: 0
+              xPct: DEFAULT_LYRIC_LAYOUT.xPct,
+              yPct: DEFAULT_LYRIC_LAYOUT.yPct,
+              fontSize: DEFAULT_LYRIC_LAYOUT.fontSize,
+              lineHeight: DEFAULT_LYRIC_LAYOUT.lineHeight,
+              letterSpacing: DEFAULT_LYRIC_LAYOUT.letterSpacing
             };
           }
           $("editModal").classList.remove("open");
@@ -4538,7 +4674,7 @@
         const lyricsEl = $("lyricsInput");
         lyricsEl.value = lyrics;
         lyricsEl.scrollTop = 0;
-        state.overrides = {};
+        clearTextOverridesKeepLayout();
         renderPreview();
 
         const lineCount = lyrics.split("\n").filter(Boolean).length;
