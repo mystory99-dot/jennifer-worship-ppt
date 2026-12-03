@@ -53,6 +53,7 @@
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/gh/gitbrent/PptxGenJS@3.12.0/dist/pptxgen.bundle.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/opencc-js@1.0.5/dist/umd/full.js" defer></script>
   <style>
     :root {
       --iris-deep: #523775;
@@ -449,6 +450,28 @@
     }
     .btn-accent:hover { filter: brightness(1.06); }
     .btn-sm { padding: 6px 11px; font-size: 0.82rem; }
+    .btn-s2t {
+      background: linear-gradient(135deg, #7c3aed, #5b21b6);
+      color: #ffffff;
+      border-radius: 999px;
+      padding: 6px 13px;
+      box-shadow: 0 2px 8px rgba(109, 40, 217, 0.28);
+    }
+    .btn-s2t:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    .s2t-status-badge {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #ecfdf5;
+      color: #047857;
+      border: 1px solid #a7f3d0;
+      font-size: 0.78rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .s2t-status-badge.show { display: inline-flex; }
     .btn:disabled { opacity: 0.6; cursor: not-allowed; }
 
     /* Swatches & Upload */
@@ -1561,6 +1584,8 @@
             <button type="button" class="btn btn-secondary btn-sm" id="btnDetectChorus">🎶 智慧偵測副歌</button>
             <button type="button" class="btn btn-secondary btn-sm" id="btnExpandChorus">🔁 自動穿插重複副歌</button>
             <button type="button" class="btn btn-secondary btn-sm" id="btnDedupeLyrics">🧹 合併重複段落</button>
+            <button type="button" class="btn btn-s2t btn-sm" id="btnConvertS2T">🀄 簡轉繁</button>
+            <span id="s2tStatusBadge" class="s2t-status-badge" role="status" aria-live="polite">✅ 已轉換為繁體中文！</span>
             <button type="button" class="btn btn-secondary btn-sm" id="btnClearLyrics">清空</button>
           </div>
         </div>
@@ -1602,9 +1627,9 @@
         <div class="form-group">
           <label class="form-label">
             <span>歌詞字級大小</span>
-            <span id="lyricsFontSizeVal">60pt</span>
+            <span id="lyricsFontSizeVal">48pt</span>
           </label>
-          <input type="range" id="lyricsFontSize" min="24" max="84" value="60" />
+          <input type="range" id="lyricsFontSize" min="24" max="84" value="48" />
         </div>
 
         <div class="form-group">
@@ -1712,10 +1737,10 @@
           </div>
         </div>
         <div class="form-group">
-          <label class="form-label"><span>此頁字級大小</span><span id="mSizeVal">60pt</span></label>
+          <label class="form-label"><span>此頁字級大小</span><span id="mSizeVal">48pt</span></label>
           <div class="range-stepper">
             <button type="button" class="step-btn" data-target="mSize" data-delta="-1" aria-label="減少此頁字級大小">−</button>
-            <input type="range" id="mSize" min="20" max="115" step="1" value="60" />
+            <input type="range" id="mSize" min="20" max="115" step="1" value="48" />
             <button type="button" class="step-btn" data-target="mSize" data-delta="1" aria-label="增加此頁字級大小">+</button>
           </div>
         </div>
@@ -1890,7 +1915,7 @@
     const DEFAULT_LYRIC_LAYOUT = Object.freeze({
       xPct: 50,
       yPct: 5,
-      fontSize: 60,
+      fontSize: 48,
       lineHeight: 1.00,
       letterSpacing: 0
     });
@@ -4156,6 +4181,119 @@
       showToast("已自動識別主歌與副歌並加上段落標記！");
     });
     $("btnExpandChorus").addEventListener("click", expandChorusRepeats);
+    // Simplified to Traditional Chinese Converter (OpenCC primary + offline worship fallback)
+    const WORSHIP_S2T_PHRASES = [
+      ["耶稣", "耶穌"], ["圣灵", "聖靈"], ["赞美", "讚美"], ["荣耀", "榮耀"],
+      ["恩典", "恩典"], ["祷告", "禱告"], ["救赎", "救贖"], ["感谢", "感謝"],
+      ["哈利路亚", "哈利路亞"], ["阿们", "阿們"], ["宝血", "寶血"], ["永恒", "永恆"],
+      ["国度", "國度"], ["权柄", "權柄"], ["欢呼", "歡呼"], ["心灵", "心靈"],
+      ["诚实", "誠實"], ["圣洁", "聖潔"], ["慈爱", "慈愛"], ["信实", "信實"],
+      ["喜乐", "喜樂"], ["复兴", "復興"], ["医治", "醫治"], ["释放", "釋放"],
+      ["得胜", "得勝"], ["宝座", "寶座"], ["万王之王", "萬王之王"], ["万主之主", "萬主之主"],
+      ["教会", "教會"], ["复活", "復活"], ["弥赛亚", "彌賽亞"], ["以马内利", "以馬內利"],
+      ["诗歌", "詩歌"], ["歌词", "歌詞"], ["经文", "經文"], ["约翰福音", "約翰福音"],
+      ["诗篇", "詩篇"], ["马太福音", "馬太福音"], ["路加福音", "路加福音"],
+      ["马可福音", "馬可福音"], ["罗马书", "羅馬書"], ["启示录", "啟示錄"],
+      ["创世记", "創世記"], ["出埃及记", "出埃及記"]
+    ];
+    const WORSHIP_S2T_CHARS = {
+      "爱": "愛", "圣": "聖", "灵": "靈", "赞": "讚", "荣": "榮", "祷": "禱",
+      "稣": "穌", "赎": "贖", "谢": "謝", "亚": "亞", "们": "們", "宝": "寶",
+      "恒": "恆", "国": "國", "权": "權", "欢": "歡", "诚": "誠", "实": "實",
+      "洁": "潔", "乐": "樂", "复": "復", "兴": "興", "医": "醫", "释": "釋",
+      "胜": "勝", "万": "萬", "会": "會", "弥": "彌", "赛": "賽", "马": "馬",
+      "诗": "詩", "词": "詞", "经": "經", "约": "約", "罗": "羅", "书": "書",
+      "启": "啟", "录": "錄", "创": "創", "记": "記", "这": "這", "为": "為",
+      "与": "與", "从": "從", "来": "來", "时": "時", "说": "說", "听": "聽",
+      "见": "見", "开": "開", "关": "關", "门": "門", "问": "問", "间": "間",
+      "无": "無", "让": "讓", "给": "給", "对": "對", "觉": "覺", "过": "過",
+      "进": "進", "远": "遠", "还": "還", "里": "裡", "边": "邊", "头": "頭",
+      "脚": "腳", "体": "體", "声": "聲", "飞": "飛", "浅": "淺", "长": "長",
+      "坏": "壞", "丑": "醜", "旧": "舊", "强": "強", "轻": "輕", "东": "東",
+      "内": "內", "后": "後", "风": "風", "云": "雲", "电": "電", "岁": "歲",
+      "满": "滿", "虚": "虛", "纯": "純", "净": "淨", "浊": "濁", "红": "紅",
+      "黄": "黃", "蓝": "藍", "绿": "綠", "银": "銀", "铜": "銅", "铁": "鐵",
+      "树": "樹", "涌": "湧", "泪": "淚", "发": "發", "气": "氣", "动": "動",
+      "静": "靜", "卧": "臥", "梦": "夢", "灭": "滅", "归": "歸", "达": "達",
+      "变": "變", "转": "轉", "换": "換", "设": "設", "显": "顯", "现": "現",
+      "诉": "訴", "讲": "講", "谈": "談", "论": "論", "议": "議", "评": "評",
+      "价": "價", "钱": "錢", "财": "財", "贫": "貧", "穷": "窮", "难": "難",
+      "伤": "傷", "惧": "懼", "惊": "驚", "异": "異", "奥": "奧", "广": "廣",
+      "阔": "闊", "宽": "寬", "药": "藥", "宁": "寧", "顺": "順", "祸": "禍",
+      "灾": "災", "恶": "惡", "义": "義", "礼": "禮", "怜": "憐", "悯": "憫",
+      "泽": "澤", "规": "規", "则": "則", "证": "證", "据": "據", "凭": "憑",
+      "赖": "賴", "献": "獻", "恳": "懇", "华": "華", "丽": "麗", "庄": "莊",
+      "严": "嚴", "势": "勢", "众": "眾", "个": "個", "总": "總", "并": "並",
+      "联": "聯", "结": "結", "系": "係", "属": "屬", "于": "於", "将": "將",
+      "帮": "幫", "护": "護", "卫": "衛", "顾": "顧", "忆": "憶", "怀": "懷",
+      "虑": "慮", "识": "識", "晓": "曉", "应": "應", "许": "許", "诺": "諾",
+      "愿": "願", "儿": "兒", "侣": "侶", "养": "養", "训": "訓", "诲": "誨",
+      "导": "導", "领": "領", "带": "帶", "学": "學", "习": "習", "读": "讀",
+      "写": "寫", "画": "畫", "节": "節", "调": "調", "谱": "譜", "弹": "彈",
+      "号": "號", "钟": "鐘", "铃": "鈴"
+    };
+    let openccConverterInstance = null;
+    function getOpenCCConverter() {
+      if (openccConverterInstance) return openccConverterInstance;
+      if (typeof window.OpenCC !== "undefined" && typeof window.OpenCC.Converter === "function") {
+        openccConverterInstance = window.OpenCC.Converter({ from: "cn", to: "tw" });
+        return openccConverterInstance;
+      }
+      return null;
+    }
+    function convertSimplifiedToTraditional(text) {
+      if (!text) return "";
+      const converter = getOpenCCConverter();
+      if (converter) {
+        return converter(text);
+      }
+      let result = text;
+      for (const [simp, trad] of WORSHIP_S2T_PHRASES) {
+        if (result.includes(simp)) {
+          result = result.split(simp).join(trad);
+        }
+      }
+      let out = "";
+      for (const ch of result) {
+        out += WORSHIP_S2T_CHARS[ch] || ch;
+      }
+      return out;
+    }
+
+    let s2tBadgeTimer = null;
+    $("btnConvertS2T").addEventListener("click", () => {
+      const titleEl = $("songTitleInput");
+      const subEl = $("songSubtitleInput");
+      const lyricsEl = $("lyricsInput");
+
+      if (titleEl && titleEl.value) {
+        titleEl.value = convertSimplifiedToTraditional(titleEl.value);
+        state.songTitle = titleEl.value;
+        if (state.titleOverride) delete state.titleOverride.text;
+        syncExternalSearchLinks();
+      }
+      if (subEl && subEl.value) {
+        subEl.value = convertSimplifiedToTraditional(subEl.value);
+        state.songSubtitle = subEl.value;
+        if (state.titleOverride) delete state.titleOverride.text;
+      }
+      if (lyricsEl && lyricsEl.value) {
+        lyricsEl.value = convertSimplifiedToTraditional(lyricsEl.value);
+      }
+
+      clearTextOverridesKeepLayout();
+      renderPreview();
+
+      const badge = $("s2tStatusBadge");
+      if (badge) {
+        badge.classList.add("show");
+        if (s2tBadgeTimer) clearTimeout(s2tBadgeTimer);
+        s2tBadgeTimer = setTimeout(() => {
+          badge.classList.remove("show");
+        }, 3000);
+      }
+    });
+
     $("btnDedupeLyrics").addEventListener("click", dedupeRepeatedStanzas);
     $("btnClearLyrics").addEventListener("click", () => {
       $("lyricsInput").value = "";
