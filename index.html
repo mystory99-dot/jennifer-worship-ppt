@@ -868,14 +868,30 @@
     .slide-fade-layer {
       position: absolute;
       inset: 0;
+      width: 100%;
+      height: 100%;
       pointer-events: none;
     }
     .slide-bg-layer {
+      z-index: 1;
       background-size: cover;
       background-position: center;
+      background-repeat: no-repeat;
+      object-fit: cover;
+    }
+    .slide-fade-layer {
+      z-index: 2;
+    }
+    .slide-mask-layer {
+      position: absolute;
+      pointer-events: none;
+      box-sizing: border-box;
+      z-index: 3;
+      display: none;
     }
     .slide-text-box {
       position: absolute;
+      z-index: 4;
       left: 50%;
       transform: translateX(-50%);
       width: 95%;
@@ -962,6 +978,7 @@
     }
     .modal-drag-box {
       position: absolute;
+      z-index: 4;
       transform: translate(-50%, 0);
       cursor: move;
       text-align: center;
@@ -1674,6 +1691,98 @@
           </div>
         </div>
       </div>
+
+      <!-- Rounded Color Mask Block Panel -->
+      <div class="sub-panel" id="maskBlockPanel" style="margin-top:14px;">
+        <div class="step-header" style="margin-bottom:8px;">
+          <label class="toggle-wrap" style="font-size:0.95rem; color:var(--iris-deep);">
+            <input type="checkbox" id="maskEnabled" />
+            <span>🎨 加上圓角顏色區塊（提升文字對比清晰度）</span>
+          </label>
+          <div class="input-row" style="gap:6px;">
+            <button type="button" class="pill-btn mask-preset-btn" data-height="38" data-width="94">上方歌詞區 (38%)</button>
+            <button type="button" class="pill-btn mask-preset-btn" data-height="90" data-width="94">幾乎滿版遮罩 (90%)</button>
+          </div>
+        </div>
+
+        <div id="maskControlsBody" class="hidden" style="margin-top:10px;">
+          <div class="form-group">
+            <label class="form-label">區塊顏色選擇</label>
+            <div class="input-row" style="gap:8px;">
+              <div class="swatch-row" id="maskColorSwatches">
+                <button type="button" class="swatch-btn active" data-color="#1e352b" style="background:#1e352b;" title="深森林綠 #1e352b"></button>
+                <button type="button" class="swatch-btn" data-color="#3b2554" style="background:#3b2554;" title="鳶尾深紫 #3b2554"></button>
+                <button type="button" class="swatch-btn" data-color="#111827" style="background:#111827;" title="質感純黑 #111827"></button>
+                <button type="button" class="swatch-btn" data-color="#1e293b" style="background:#1e293b;" title="深海軍藍 #1e293b"></button>
+                <button type="button" class="swatch-btn" data-color="#faf8f5" style="background:#faf8f5;" title="暖米白 #faf8f5"></button>
+              </div>
+              <label class="form-label" for="maskColorInput" style="margin:0;">自訂：</label>
+              <input type="color" id="maskColorInput" value="#1e352b" title="自訂區塊顏色" />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label">
+                <span>區塊透明度（透出底圖）</span>
+                <span id="maskOpacityVal">85%</span>
+              </label>
+              <div class="range-stepper">
+                <button type="button" class="step-btn" data-target="maskOpacityInput" data-delta="-5" aria-label="減少區塊透明度">−</button>
+                <input type="range" id="maskOpacityInput" min="0" max="100" step="5" value="85" />
+                <button type="button" class="step-btn" data-target="maskOpacityInput" data-delta="5" aria-label="增加區塊透明度">+</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">
+                <span>區塊高度比例（38% 上半截 ～ 90% 滿版）</span>
+                <span id="maskHeightVal">38%</span>
+              </label>
+              <div class="range-stepper">
+                <button type="button" class="step-btn" data-target="maskHeightInput" data-delta="-1" aria-label="減少區塊高度">−</button>
+                <input type="range" id="maskHeightInput" min="25" max="95" step="1" value="38" />
+                <button type="button" class="step-btn" data-target="maskHeightInput" data-delta="1" aria-label="增加區塊高度">+</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">
+                <span>區塊寬度比例（左右留白）</span>
+                <span id="maskWidthVal">94%</span>
+              </label>
+              <div class="range-stepper">
+                <button type="button" class="step-btn" data-target="maskWidthInput" data-delta="-1" aria-label="減少區塊寬度">−</button>
+                <input type="range" id="maskWidthInput" min="60" max="96" step="1" value="94" />
+                <button type="button" class="step-btn" data-target="maskWidthInput" data-delta="1" aria-label="增加區塊寬度">+</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">
+                <span>圓角弧度</span>
+                <span id="maskRadiusVal">16px</span>
+              </label>
+              <div class="range-stepper">
+                <button type="button" class="step-btn" data-target="maskRadiusInput" data-delta="-2" aria-label="減少圓角弧度">−</button>
+                <input type="range" id="maskRadiusInput" min="0" max="40" step="2" value="16" />
+                <button type="button" class="step-btn" data-target="maskRadiusInput" data-delta="2" aria-label="增加圓角弧度">+</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="input-row" style="gap:18px; margin-top:4px;">
+            <label class="toggle-wrap" style="font-size:0.88rem;">
+              <input type="checkbox" id="maskBorderEnabled" checked />
+              <span>細邊框（1px 淡米白細框線）</span>
+            </label>
+            <label class="toggle-wrap" style="font-size:0.88rem;">
+              <input type="checkbox" id="maskApplyToTitle" />
+              <span>標題頁也同步套用此圓角區塊</span>
+            </label>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- STEP 03: Live Preview & Export -->
@@ -1716,6 +1825,7 @@
       <div class="modal-stage" id="modalStage">
         <div class="slide-bg-layer" id="modalBgLayer"></div>
         <div class="slide-fade-layer" id="modalFadeLayer"></div>
+        <div class="slide-mask-layer" id="modalMaskLayer"></div>
         <div class="modal-drag-box" id="modalDragBox"></div>
       </div>
 
@@ -2002,6 +2112,14 @@
       backdropMode: "none",
       backdropColor: "#ffffff",
       backdropOpacity: 75,
+      maskEnabled: false,
+      maskColor: "#1e352b",
+      maskOpacity: 85,
+      maskHeightPct: 38,
+      maskWidthPct: 94,
+      maskRadiusPx: 16,
+      maskBorderEnabled: true,
+      maskApplyToTitle: false,
       titleOverride: {},
       overrides: {},
       slides: [],
@@ -2702,10 +2820,72 @@
 
     function hexToRgba(hex, opacityPct) {
       const h = (hex || "#ffffff").replace("#", "");
-      const r = parseInt(h.substring(0, 2), 16) || 255;
-      const g = parseInt(h.substring(2, 4), 16) || 255;
-      const b = parseInt(h.substring(4, 6), 16) || 255;
-      return `rgba(${r}, ${g}, ${b}, ${(opacityPct / 100).toFixed(2)})`;
+      const r = parseInt(h.substring(0, 2), 16) || 0;
+      const g = parseInt(h.substring(2, 4), 16) || 0;
+      const b = parseInt(h.substring(4, 6), 16) || 0;
+      const clamped = Math.max(0, Math.min(100, Number(opacityPct ?? 100)));
+      return `rgba(${r}, ${g}, ${b}, ${(clamped / 100).toFixed(2)})`;
+    }
+
+    function getMaskGeometryPct(isTitle, cfg = state) {
+      const wPct = Math.max(60, Math.min(96, Number(cfg.maskWidthPct ?? 94)));
+      const hPct = Math.max(25, Math.min(95, Number(cfg.maskHeightPct ?? 38)));
+      const leftPct = (100 - wPct) / 2;
+      const topPct = (isTitle && hPct < 70)
+        ? (100 - hPct) / 2
+        : Math.min(3, (100 - hPct) / 2);
+      return { leftPct, topPct, wPct, hPct };
+    }
+
+    function applyMaskToElement(maskEl, isTitle, scaleFactor, cfg = state) {
+      if (!maskEl) return;
+      const shouldShow = Boolean(cfg.maskEnabled) && (!isTitle || Boolean(cfg.maskApplyToTitle));
+      if (!shouldShow) {
+        maskEl.style.display = "none";
+        return;
+      }
+      const { leftPct, topPct, wPct, hPct } = getMaskGeometryPct(isTitle, cfg);
+      const radiusPx = Math.max(0, Number(cfg.maskRadiusPx ?? 16)) * scaleFactor;
+      maskEl.style.display = "block";
+      maskEl.style.left = leftPct.toFixed(2) + "%";
+      maskEl.style.top = topPct.toFixed(2) + "%";
+      maskEl.style.width = wPct.toFixed(2) + "%";
+      maskEl.style.height = hPct.toFixed(2) + "%";
+      maskEl.style.backgroundColor = hexToRgba(cfg.maskColor || "#1e352b", cfg.maskOpacity ?? 85);
+      maskEl.style.borderRadius = radiusPx.toFixed(2) + "px";
+      if (cfg.maskBorderEnabled) {
+        const bw = Math.max(1, 1.2 * scaleFactor).toFixed(2);
+        maskEl.style.border = `${bw}px solid rgba(255, 255, 255, 0.45)`;
+      } else {
+        maskEl.style.border = "none";
+      }
+    }
+
+    function updateMaskLayersOnly() {
+      const grid = $("previewGrid");
+      if (!grid || !state.slides.length || grid.children.length !== state.slides.length) {
+        renderPreview();
+      } else {
+        const fallbackW = grid.clientWidth > 540 ? 280 : Math.max(220, grid.clientWidth - 32);
+        const cards = grid.querySelectorAll(".slide-card");
+        cards.forEach((card, idx) => {
+          const slide = state.slides[idx];
+          if (!slide) return;
+          const stage = card.querySelector(".slide-stage-wrap");
+          const cardW = (stage && stage.clientWidth > 0) ? stage.clientWidth : fallbackW;
+          const scale = cardW / 960;
+          const maskLayer = card.querySelector(".slide-mask-layer");
+          applyMaskToElement(maskLayer, slide.isTitle, scale, state);
+        });
+      }
+      if ($("editModal")?.classList.contains("open") && state.editingIdx >= 0) {
+        const slide = state.slides[state.editingIdx];
+        const stage = $("modalStage");
+        if (slide && stage) {
+          const scale = Math.max(0.3, stage.clientWidth / 960);
+          applyMaskToElement($("modalMaskLayer"), slide.isTitle, scale, state);
+        }
+      }
     }
 
     const PT_TO_PX = 96 / 72;
@@ -2916,11 +3096,15 @@
 
       const bgLayer = firstCard.querySelector(".slide-bg-layer");
       const fadeLayer = firstCard.querySelector(".slide-fade-layer");
+      const maskLayer = firstCard.querySelector(".slide-mask-layer");
       const textBox = firstCard.querySelector(".slide-text-box");
       const footerHint = firstCard.querySelector(".slide-card-footer > span:last-child");
 
       if (bgLayer && fadeLayer) {
         applyBgToElements(bgLayer, fadeLayer, getEffectiveBg(true));
+      }
+      if (maskLayer) {
+        applyMaskToElement(maskLayer, true, scale, state);
       }
       if (textBox) {
         renderSlideBoxContent(textBox, titleSlide, scale);
@@ -2953,11 +3137,15 @@
         fadeLayer.className = "slide-fade-layer";
         applyBgToElements(bgLayer, fadeLayer, getEffectiveBg(slide.isTitle));
 
+        const maskLayer = document.createElement("div");
+        maskLayer.className = "slide-mask-layer";
+
         const textBox = document.createElement("div");
         textBox.className = "slide-text-box";
 
         stage.appendChild(bgLayer);
         stage.appendChild(fadeLayer);
+        stage.appendChild(maskLayer);
         stage.appendChild(textBox);
 
         const footer = document.createElement("div");
@@ -2982,7 +3170,9 @@
         grid.appendChild(card);
 
         const actualW = stage.clientWidth > 0 ? stage.clientWidth : fallbackW;
-        renderSlideBoxContent(textBox, slide, actualW / 960);
+        const scale = actualW / 960;
+        applyMaskToElement(maskLayer, slide.isTitle, scale, state);
+        renderSlideBoxContent(textBox, slide, scale);
       });
     }
 
@@ -3205,6 +3395,32 @@
           s.background = { color: fallbackHex };
         }
 
+        if (cfg.maskEnabled && (!slide.isTitle || cfg.maskApplyToTitle)) {
+          const { leftPct, topPct, wPct, hPct } = getMaskGeometryPct(slide.isTitle, cfg);
+          const xIn = Number(((leftPct / 100) * SLIDE_W_IN).toFixed(3));
+          const yIn = Number(((topPct / 100) * SLIDE_H_IN).toFixed(3));
+          const wIn = Number(((wPct / 100) * SLIDE_W_IN).toFixed(3));
+          const hIn = Number(((hPct / 100) * SLIDE_H_IN).toFixed(3));
+          const maskHex = hexNoHash(cfg.maskColor || "#1e352b");
+          const maskTransp = Math.max(0, Math.min(100, 100 - Number(cfg.maskOpacity ?? 85)));
+          const maxRadiusIn = Math.min(wIn, hIn) / 2;
+          const radiusIn = Number(Math.min(maxRadiusIn, Math.max(0, Number(cfg.maskRadiusPx ?? 16)) / 96).toFixed(3));
+          const shapeOpts = {
+            x: xIn,
+            y: yIn,
+            w: wIn,
+            h: hIn,
+            fill: { color: maskHex, transparency: maskTransp },
+            rectRadius: radiusIn
+          };
+          if (cfg.maskBorderEnabled) {
+            shapeOpts.line = { color: "FFFFFF", width: 1, transparency: 55 };
+          } else {
+            shapeOpts.line = { type: "none" };
+          }
+          s.addShape(pptx.ShapeType.roundRect, shapeOpts);
+        }
+
         const box = computePptxBoxInches(slide, cfg);
 
         const textBoxOpts = {
@@ -3336,6 +3552,14 @@
           backdropMode: state.backdropMode,
           backdropColor: state.backdropColor,
           backdropOpacity: state.backdropOpacity,
+          maskEnabled: state.maskEnabled,
+          maskColor: state.maskColor,
+          maskOpacity: state.maskOpacity,
+          maskHeightPct: state.maskHeightPct,
+          maskWidthPct: state.maskWidthPct,
+          maskRadiusPx: state.maskRadiusPx,
+          maskBorderEnabled: state.maskBorderEnabled,
+          maskApplyToTitle: state.maskApplyToTitle,
           fontFamily: state.fontFamily,
           bold: state.bold,
           italic: state.italic,
@@ -3967,6 +4191,7 @@
       applyBgToElements($("modalBgLayer"), $("modalFadeLayer"), getEffectiveBg(slide.isTitle));
 
       const scale = Math.max(0.3, stage.clientWidth / 960);
+      applyMaskToElement($("modalMaskLayer"), slide.isTitle, scale, state);
       renderSlideBoxContent(dragBox, {
         ...slide,
         text: $("mText").value,
@@ -4362,6 +4587,88 @@
     $("backdropModeSelect").addEventListener("change", (e) => { state.backdropMode = e.target.value; renderPreview(); });
     $("backdropColorInput").addEventListener("input", (e) => { state.backdropColor = e.target.value; renderPreview(); });
     $("backdropOpacityInput").addEventListener("input", (e) => { state.backdropOpacity = parseInt(e.target.value, 10); renderPreview(); });
+
+    // Rounded Color Mask Block Controls
+    const syncMaskControlsVisibility = () => {
+      const body = $("maskControlsBody");
+      if (body) body.classList.toggle("hidden", !state.maskEnabled);
+    };
+    const syncMaskPresetActive = () => {
+      document.querySelectorAll(".mask-preset-btn").forEach(btn => {
+        const h = parseInt(btn.dataset.height, 10);
+        const w = parseInt(btn.dataset.width, 10);
+        btn.classList.toggle("active", state.maskEnabled && state.maskHeightPct === h && state.maskWidthPct === w);
+      });
+    };
+    $("maskEnabled").addEventListener("change", (e) => {
+      state.maskEnabled = e.target.checked;
+      syncMaskControlsVisibility();
+      syncMaskPresetActive();
+      updateMaskLayersOnly();
+    });
+    document.querySelectorAll(".mask-preset-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const h = parseInt(btn.dataset.height, 10);
+        const w = parseInt(btn.dataset.width, 10);
+        state.maskEnabled = true;
+        state.maskHeightPct = h;
+        state.maskWidthPct = w;
+        $("maskEnabled").checked = true;
+        $("maskHeightInput").value = String(h);
+        $("maskHeightVal").textContent = h + "%";
+        $("maskWidthInput").value = String(w);
+        $("maskWidthVal").textContent = w + "%";
+        syncMaskControlsVisibility();
+        syncMaskPresetActive();
+        updateMaskLayersOnly();
+      });
+    });
+    document.querySelectorAll("#maskColorSwatches .swatch-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#maskColorSwatches .swatch-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.maskColor = btn.dataset.color;
+        $("maskColorInput").value = btn.dataset.color;
+        updateMaskLayersOnly();
+      });
+    });
+    $("maskColorInput").addEventListener("input", (e) => {
+      state.maskColor = e.target.value;
+      document.querySelectorAll("#maskColorSwatches .swatch-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.color.toLowerCase() === state.maskColor.toLowerCase());
+      });
+      updateMaskLayersOnly();
+    });
+    $("maskOpacityInput").addEventListener("input", (e) => {
+      state.maskOpacity = parseInt(e.target.value, 10);
+      $("maskOpacityVal").textContent = state.maskOpacity + "%";
+      updateMaskLayersOnly();
+    });
+    $("maskHeightInput").addEventListener("input", (e) => {
+      state.maskHeightPct = parseInt(e.target.value, 10);
+      $("maskHeightVal").textContent = state.maskHeightPct + "%";
+      syncMaskPresetActive();
+      updateMaskLayersOnly();
+    });
+    $("maskWidthInput").addEventListener("input", (e) => {
+      state.maskWidthPct = parseInt(e.target.value, 10);
+      $("maskWidthVal").textContent = state.maskWidthPct + "%";
+      syncMaskPresetActive();
+      updateMaskLayersOnly();
+    });
+    $("maskRadiusInput").addEventListener("input", (e) => {
+      state.maskRadiusPx = parseInt(e.target.value, 10);
+      $("maskRadiusVal").textContent = state.maskRadiusPx + "px";
+      updateMaskLayersOnly();
+    });
+    $("maskBorderEnabled").addEventListener("change", (e) => {
+      state.maskBorderEnabled = e.target.checked;
+      updateMaskLayersOnly();
+    });
+    $("maskApplyToTitle").addEventListener("change", (e) => {
+      state.maskApplyToTitle = e.target.checked;
+      updateMaskLayersOnly();
+    });
 
     // Prevent mousewheel from accidentally changing range sliders while scrolling page
     document.querySelectorAll('input[type="range"]').forEach(slider => {
